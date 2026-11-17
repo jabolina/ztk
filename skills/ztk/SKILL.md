@@ -48,9 +48,16 @@ Each part is a few lines. Details belong in the task note. Any part can be `-` t
 | On your own | Only when the user says so | Never |
 |---|---|---|
 | Every read above | `ztk start <task>`, `ztk stop`, `ztk week --add <task>`, `ztk week --drop <task>`: propose the tasks, then run it once the user agrees | `--editor` or `-e` on any command |
-| `ztk add <description> project:<Project>`, then tell the user which task you created | `ztk done <task>`, `ztk review <task>` | `task` directly, for reads too: `ztk info <uuid>` takes a short UUID |
-| `ztk session add`, `ztk new`, `ztk paper new` | | |
-| Edits to notes with your own tools | | |
+| `ztk session add`, `ztk new`, `ztk paper new` | `ztk done <task>`, `ztk review <task>` | `task` directly, for reads too: `ztk info <uuid>` takes a short UUID |
+| Edits to notes with your own tools | `ztk add <description> project:<Project>`: see [Add a task](#add-a-task) | |
+
+## Add a task
+
+The task list holds only work the user chose to do. Add a task only when the user asks for that task.
+
+- Never add follow-ups, deferred work or ideas as tasks on your own. Write them in the task note or in the session's **Next**, and mention them to the user.
+- One task holds one piece of work. Never bundle unrelated work into one task. If the request covers several pieces, propose one task each and add them once the user agrees.
+- After adding, tell the user the task's ID and description.
 
 Goal and effort writes (`ztk goal new`, `ztk goal set`, `ztk effort new`, `ztk effort set`, `ztk effort assign`, `ztk effort unassign`) belong to the `ztk-planning` skill. `ztk summary --write` belongs to `ztk-summary`.
 

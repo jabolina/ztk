@@ -58,6 +58,7 @@ The task list holds only work the user chose to do. Add a task only when the use
 
 - Never add follow-ups, deferred work or ideas as tasks on your own. Write them in the task note or in the session's **Next**, and mention them to the user.
 - One task holds one piece of work. Never bundle unrelated work into one task. If the request covers several pieces, propose one task each and add them once the user agrees.
+- Keep the issue number out of the description. Pass it as `issue:GH-<NUMBER>` instead, for example `ztk add "Fix the leader election" project:Infinispan issue:GH-17015`.
 - After adding, tell the user the task's ID, short UUID and description.
 
 Goal and effort writes (`ztk goal new`, `ztk goal set`, `ztk effort new`, `ztk effort set`, `ztk effort assign`, `ztk effort unassign`) belong to the `ztk-planning` skill. `ztk summary --write` belongs to `ztk-summary`.

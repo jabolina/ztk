@@ -20,6 +20,7 @@ No sessions on a task worked on before may mean its history predates ztk. Look i
 - A task's note is the `note` path printed by `ztk info <task>`, `ztk current`, `ztk add` and `ztk start`.
 - Keep the note current: replace what is outdated instead of only appending, and keep what a later session needs.
 - Link with `[[wikilinks]]` by file name without `.md`, for example `[[20260204-causality]]` or `[[20260204-causality|causality]]`.
+- Link a task by its UUID, for example `[[3143468a]]` or `[[3143468a|Chunked snapshot transfer]]`. The graph then links the two. Never write a task's numeric ID in notes, sessions or summaries: it changes when other tasks finish. `ztk info <task>` prints the UUID.
 - `ztk new "<title>"` creates a zettel (one atomic idea, in `zettel/`) and prints its `path`.
 - Never edit `journal/` or `summaries/`: ztk writes them.
 - Never edit the frontmatter of goals and efforts. Their commands change it.
@@ -57,7 +58,7 @@ The task list holds only work the user chose to do. Add a task only when the use
 
 - Never add follow-ups, deferred work or ideas as tasks on your own. Write them in the task note or in the session's **Next**, and mention them to the user.
 - One task holds one piece of work. Never bundle unrelated work into one task. If the request covers several pieces, propose one task each and add them once the user agrees.
-- After adding, tell the user the task's ID and description.
+- After adding, tell the user the task's ID, short UUID and description.
 
 Goal and effort writes (`ztk goal new`, `ztk goal set`, `ztk effort new`, `ztk effort set`, `ztk effort assign`, `ztk effort unassign`) belong to the `ztk-planning` skill. `ztk summary --write` belongs to `ztk-summary`.
 

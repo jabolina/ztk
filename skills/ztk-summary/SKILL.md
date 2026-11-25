@@ -38,7 +38,7 @@ Formatting rules:
 - One `##` per project. Use **Completed**, **Under Review** and **In Progress** only when they have content.
 - Use bullets only, never numbers.
 - Each bullet is the task title, its issue in parentheses when it has one, a dash, then the technical detail: what was built, design decisions, bugs found, test counts, measurements. Never repeat only the title.
-- Put no task IDs in titles, and no emojis.
+- Put no task IDs in titles, and no emojis. Name a task by its title, never its numeric ID. To link it, use `[[<short uuid>|<title>]]`.
 
 ## Quarter or year retrospective
 

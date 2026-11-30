@@ -8,6 +8,8 @@ include::./enable-completion.adoc[leveloffset=+2]
 
 include::./set-up-agents.adoc[leveloffset=+2]
 
+include::./order-tasks.adoc[leveloffset=+2]
+
 include::./file-a-paper.adoc[leveloffset=+2]
 
 include::./write-a-weekly-summary.adoc[leveloffset=+2]

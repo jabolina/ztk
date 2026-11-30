@@ -90,6 +90,8 @@ Orders tasks: the first task waits for the others, which must land before it, an
 * Taskwarrior refuses a task waiting for itself and a circular order, with its own message and exit code 4.
 * A task waiting for a pending or waiting task is blocked: it drops in `ztk list`, and the tasks it waits for rise. A completed task no longer blocks it.
 
+See <<order-tasks>>.
+
 === current
 
 [source]

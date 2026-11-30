@@ -1,0 +1,58 @@
+[[order-tasks]]
+= How to order tasks
+
+This guide shows you how to make a task wait for the tasks that must land before it, so the task list puts the work in that order.
+
+. Make the task wait for the tasks that must land first:
++
+[source,console]
+----
+$ ztk depends 2 1
+Task 2 ('Tag the release')
+  Waits for: Task 1 ('Write the release notes')
+----
++
+Name several tasks to wait for all of them.
+A later call adds to the tasks it waits for, it does not replace them.
+
+. When adding a task that must wait from the start, give the tasks as an attribute:
++
+[source,console]
+----
+$ ztk add Announce the release project:Website depends:2
+----
+
+. Check the order.
+A blocked task drops in the list, and the tasks it waits for rise:
++
+[source,console]
+----
+$ ztk week
+ID Project Depends Description
+ 1 Website         Write the release notes
+ 2 Website 1       Tag the release
+ 3 Website 2       Announce the release
+----
++
+`ztk info <task>` shows the tasks a task still waits for.
+Once a task is completed, the tasks waiting for it are no longer blocked.
+
+. To change the order, stop waiting for some tasks, or for all of them:
++
+[source,console]
+----
+$ ztk depends 3 --drop 2
+$ ztk depends 3 --clear
+----
+
+Taskwarrior refuses an order that goes in a circle, and ztk prints its message:
+
+[source,console]
+----
+$ ztk depends 1 3
+Taskwarrior failed (exit 2): … modify depends:…
+Circular dependency detected and disallowed.
+----
+
+Keep the reason for the order in the task's note.
+The order itself lives in the task, where `ztk list`, `ztk week` and agents read it.

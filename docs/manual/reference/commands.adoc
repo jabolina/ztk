@@ -30,6 +30,7 @@ Adds a task and creates its note, `<project>/<YYYYMMDD>-<slug>.md`, and prints t
 * The words form the description; Taskwarrior attributes and tags among them, such as `due:friday` or `+week`, are passed on to Taskwarrior.
 * `project:<name>` is required.
 * `--effort <slug>` joins the task to an effort, which must exist and be `planned` or `active`. An `effort:` attribute is refused: use the option.
+* `depends:<task>,...` makes the task wait for others from the start, as `ztk depends` does.
 
 === start
 
@@ -73,6 +74,22 @@ ztk done <task>
 Completes the task, stopping it if it is active, and removes `+week`.
 A task already completed is refused.
 
+=== depends
+
+[source]
+----
+ztk depends <task> <task>...
+ztk depends <task> --drop <task>,...
+ztk depends <task> --clear
+----
+
+Orders tasks: the first task waits for the others, which must land before it, and is printed with the tasks it still waits for.
+
+* The task keeps waiting for the tasks it already depended on. `--drop` stops waiting for some, and `--clear` for all of them. `--clear` takes no other task.
+* Every task is checked first, so an unknown task changes nothing.
+* Taskwarrior refuses a task waiting for itself and a circular order, with its own message and exit code 4.
+* A task waiting for a pending or waiting task is blocked: it drops in `ztk list`, and the tasks it waits for rise. A completed task no longer blocks it.
+
 === current
 
 [source]
@@ -90,7 +107,7 @@ A task started outside ztk may have no note; `ztk start <task>` links or creates
 ztk info <task>
 ----
 
-Shows a task in any status, its effort, its note's path and its last three sessions, newest first.
+Shows a task in any status, the tasks that must still land before it, its effort, its note's path and its last three sessions, newest first.
 
 === list
 
@@ -109,7 +126,7 @@ A project includes its subprojects.
 ztk week [--add <task>,...] [--drop <task>,...] [<project>]
 ----
 
-Lists the pending tasks tagged `+week`, tasks for review included.
+Lists the pending tasks tagged `+week`, tasks for review included, with the IDs of the tasks each one depends on.
 A project includes its subprojects.
 
 * `--add` tags the tasks `+week` and `--drop` removes the tag, before listing. Neither starts nor stops a task, and a task for review stays for review.

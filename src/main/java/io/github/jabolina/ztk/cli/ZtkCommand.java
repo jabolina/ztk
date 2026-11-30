@@ -9,6 +9,7 @@ import io.github.jabolina.ztk.cli.commands.AddCommand;
 import io.github.jabolina.ztk.cli.commands.CheckCommand;
 import io.github.jabolina.ztk.cli.commands.ConfigCommand;
 import io.github.jabolina.ztk.cli.commands.CurrentCommand;
+import io.github.jabolina.ztk.cli.commands.DependsCommand;
 import io.github.jabolina.ztk.cli.commands.DoneCommand;
 import io.github.jabolina.ztk.cli.commands.EffortCommand;
 import io.github.jabolina.ztk.cli.commands.GoalCommand;
@@ -36,6 +37,7 @@ import io.github.jabolina.ztk.cli.commands.WeekCommand;
             StopCommand.class,
             ReviewCommand.class,
             DoneCommand.class,
+            DependsCommand.class,
             CurrentCommand.class,
             WeekCommand.class,
             ListCommand.class,

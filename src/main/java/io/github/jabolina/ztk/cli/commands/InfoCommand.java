@@ -62,11 +62,12 @@ public class InfoCommand implements Command<ZtkInvocation> {
     *
     * @param invocation the running command, which knows where the knowledge base is.
     * @param task the task to describe.
-    * @param human the human output, which receives the task label and its note line.
+    * @param human the human output, which receives the task label, the tasks it waits for and its note line.
     * @param json the task's JSON entry, which receives the absolute {@code note} path, or {@code null} without a note.
     */
    static void describe(ZtkInvocation invocation, Task task, StringBuilder human, ObjectNode json) {
       human.append(task.label()).append(System.lineSeparator());
+      waitsFor(invocation, task, human);
       if (task.note().isPresent()) {
          Path note = invocation.context().configuration().dataLocation().resolve(task.note().get());
          human.append("  Note: ").append(note).append(System.lineSeparator());
@@ -77,6 +78,23 @@ public class InfoCommand implements Command<ZtkInvocation> {
          human.append("  No note. Run 'ztk start ").append(task.id()).append("' to create or link it.")
                .append(System.lineSeparator());
          json.putNull("note");
+      }
+   }
+
+   /**
+    * Describes the tasks that must still land before a task, one line each, for people.
+    *
+    * <p>
+    * JSON has them already, as the task's {@code depends} and {@code blocked}.
+    * </p>
+    *
+    * @param invocation the running command, which reads the tasks.
+    * @param task the task.
+    * @param human the human output, which receives nothing when the task is not blocked.
+    */
+   static void waitsFor(ZtkInvocation invocation, Task task, StringBuilder human) {
+      for (Task other : invocation.context().tasks().waitsFor(task)) {
+         human.append("  Waits for: ").append(other.label()).append(System.lineSeparator());
       }
    }
 

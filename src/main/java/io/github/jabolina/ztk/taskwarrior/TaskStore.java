@@ -11,9 +11,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import io.github.jabolina.ztk.ZtkException;
 import io.github.jabolina.ztk.configuration.Configuration;
@@ -80,11 +82,27 @@ public final class TaskStore {
       args.addAll(List.of(filter));
       args.add("export");
 
+      JsonNode exported = JSON.readTree(run(args));
+      // Taskwarrior does not export whether a task is blocked, only its BLOCKED virtual tag knows.
+      // Asked only when some task depends on another, so most queries still run Taskwarrior once.
+      Set<String> blocked = exported.valueStream().anyMatch(node -> node.has("depends")) ? blocked() : Set.of();
       List<Task> tasks = new ArrayList<>();
-      for (JsonNode node : JSON.readTree(run(args))) {
-         tasks.add(toTask(node));
+      for (JsonNode node : exported) {
+         tasks.add(toTask(node, blocked));
       }
       return tasks;
+   }
+
+   /**
+    * Lists the tasks waiting for a task that is still to do.
+    *
+    * @return the UUIDs of the blocked tasks.
+    * @throws ZtkException with {@link ZtkException.Kind#TASKWARRIOR} when Taskwarrior fails.
+    */
+   private Set<String> blocked() {
+      return run(List.of("+BLOCKED", "_uuids")).lines()
+            .filter(uuid -> !uuid.isBlank())
+            .collect(Collectors.toSet());
    }
 
    /**
@@ -382,16 +400,23 @@ public final class TaskStore {
     * Converts one object of {@code task export} into a task.
     *
     * @param node the exported JSON object.
+    * @param blocked the UUIDs of the blocked tasks.
     * @return the task it describes.
     */
-   private static Task toTask(JsonNode node) {
+   private static Task toTask(JsonNode node, Set<String> blocked) {
       List<String> tags = new ArrayList<>();
       for (JsonNode tag : node.path("tags")) {
          tags.add(tag.asString());
       }
+      // Missing when the task depends on none.
+      List<String> depends = new ArrayList<>();
+      for (JsonNode dependency : node.path("depends")) {
+         depends.add(dependency.asString());
+      }
+      String uuid = node.path("uuid").asString();
       return new Task(
             node.path("id").asInt(0),
-            node.path("uuid").asString(),
+            uuid,
             node.path("description").asString(),
             Status.parse(node.path("status").asString()),
             node.optional("project").map(JsonNode::asString),
@@ -400,6 +425,8 @@ public final class TaskStore {
             // The user's own attribute: read when present, never defined by ztk.
             node.optional("issue").map(JsonNode::asString),
             node.optional(EFFORT_UDA).map(JsonNode::asString),
+            List.copyOf(depends),
+            blocked.contains(uuid),
             // Taskwarrior sets both on every task it creates.
             instant(node.path("entry")),
             instant(node.path("modified")),

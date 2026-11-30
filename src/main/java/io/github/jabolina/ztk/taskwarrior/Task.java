@@ -20,6 +20,8 @@ import tools.jackson.databind.node.ObjectNode;
  * @param note        The path of the task's note, relative to the knowledge base, if one was created.
  * @param issue       The external issue the task tracks, e.g. {@code GH-1}, from the user's {@code issue} attribute.
  * @param effort      The slug of the effort the task belongs to, from ztk's {@code effort} attribute; empty for general work.
+ * @param depends     The UUIDs of the tasks that must land before this one, completed ones included.
+ * @param blocked     Whether any task it depends on is still to do.
  * @param entry       When the task was created.
  * @param modified    When the task was last changed, by any change, an annotation included.
  * @param started     When the task was started, while it is being worked on.
@@ -35,6 +37,8 @@ public record Task(
       Optional<String> note,
       Optional<String> issue,
       Optional<String> effort,
+      List<String> depends,
+      boolean blocked,
       Instant entry,
       Instant modified,
       Optional<Instant> started,
@@ -78,8 +82,8 @@ public record Task(
     * @return this task as it would be in that effort.
     */
    public Task withEffort(String slug) {
-      return new Task(id, uuid, description, status, project, tags, note, issue, Optional.of(slug), entry, modified,
-            started, end);
+      return new Task(id, uuid, description, status, project, tags, note, issue, Optional.of(slug), depends, blocked,
+            entry, modified, started, end);
    }
 
    @Override
@@ -99,6 +103,11 @@ public record Task(
       target.put("issue", issue.orElse(null));
       // Null for general work, so every task has the same fields.
       target.put("effort", effort.orElse(null));
+      ArrayNode dependencies = target.putArray("depends");
+      for (String dependency : depends) {
+         dependencies.add(dependency);
+      }
+      target.put("blocked", blocked);
       return target;
    }
 }

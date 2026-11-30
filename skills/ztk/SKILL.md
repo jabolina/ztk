@@ -40,6 +40,7 @@ Each part is a few lines. Details belong in the task note. Any part can be `-` t
 - `ztk search <words…>` finds notes containing every word. Narrow it with `--type zettel,paper` or `--project <Project>`.
 - `ztk graph <node>` lists what is linked around a node. A node is a note name, a task ID, `project:<Project>`, a goal ID or an effort slug. Narrow it with `--depth`, `--kind` and `--limit`.
 - `ztk list [project]` lists pending tasks by urgency. `ztk week [project]` lists the week's tasks.
+- A task's `depends` holds the UUIDs of the tasks that must land before it, and `blocked` tells whether any is still to do. `ztk info <task>` names them. Pick a task that is not blocked.
 - `ztk check` reports broken links and plan problems, each with the fix in its hint.
 - `ztk goal list` and `ztk effort list` show the plan. `ztk goal info <goal>` and `ztk effort info <slug>` show one goal or effort.
 - `ztk summary [period]` shows a week's, quarter's or year's facts.
@@ -49,7 +50,7 @@ Each part is a few lines. Details belong in the task note. Any part can be `-` t
 | On your own | Only when the user says so | Never |
 |---|---|---|
 | Every read above | `ztk start <task>`, `ztk stop`, `ztk week --add <task>`, `ztk week --drop <task>`: propose the tasks, then run it once the user agrees | `--editor` or `-e` on any command |
-| `ztk session add`, `ztk new`, `ztk paper new` | `ztk done <task>`, `ztk review <task>` | `task` directly, for reads too: `ztk info <uuid>` takes a short UUID |
+| `ztk session add`, `ztk new`, `ztk paper new` | `ztk done <task>`, `ztk review <task>`, `ztk depends <task> <task>…` (also `--drop <task>,…`, `--clear`) | `task` directly, for reads too: `ztk info <uuid>` takes a short UUID |
 | Edits to notes with your own tools | `ztk add <description> project:<Project>`: see [Add a task](#add-a-task) | |
 
 ## Add a task
@@ -59,6 +60,7 @@ The task list holds only work the user chose to do. Add a task only when the use
 - Never add follow-ups, deferred work or ideas as tasks on your own. Write them in the task note or in the session's **Next**, and mention them to the user.
 - One task holds one piece of work. Never bundle unrelated work into one task. If the request covers several pieces, propose one task each and add them once the user agrees.
 - Keep the issue number out of the description. Pass it as `issue:GH-<NUMBER>` instead, for example `ztk add "Fix the leader election" project:Infinispan issue:GH-17015`.
+- When the task must wait for others, pass them as `depends:<id>,…`.
 - After adding, tell the user the task's ID, short UUID and description.
 
 Goal and effort writes (`ztk goal new`, `ztk goal set`, `ztk effort new`, `ztk effort set`, `ztk effort assign`, `ztk effort unassign`) belong to the `ztk-planning` skill. `ztk summary --write` belongs to `ztk-summary`.

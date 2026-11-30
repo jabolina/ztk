@@ -32,8 +32,9 @@ public final class Tasks {
    private static final List<String> WEEK_REPORT = List.of(
          // The issue column needs its UDA defined. Only the type is set, so a label from the user's .taskrc is kept.
          "rc.uda.issue.type=string",
-         "rc.report.weekview.columns=id,start.age,project,issue,description",
-         "rc.report.weekview.labels=ID,Active,Project,Issue,Description",
+         // The depends column lists the IDs of the tasks that must land first.
+         "rc.report.weekview.columns=id,start.age,project,issue,depends,description",
+         "rc.report.weekview.labels=ID,Active,Project,Issue,Depends,Description",
          "rc.color.tag.review=bold blue");
 
    private final Configuration configuration;
@@ -214,6 +215,67 @@ public final class Tasks {
       }
       // One command: Taskwarrior stops an active task when completing it, and applies the modification atomically.
       store.done(task, List.of("-week"));
+      return store.get(task.uuid());
+   }
+
+   /**
+    * Changes which tasks must land before a task.
+    *
+    * <p>
+    * Every task is read before anything changes, so an unknown task changes nothing. The task keeps waiting for the
+    * tasks it already depended on and does not drop.
+    * </p>
+    *
+    * @param reference the task ID or UUID.
+    * @param added the IDs or UUIDs of the tasks it starts waiting for.
+    * @param dropped the IDs or UUIDs of the tasks it stops waiting for.
+    * @return the task, as stored by Taskwarrior after the change.
+    * @throws ZtkException with {@link ZtkException.Kind#NOT_FOUND} when no task has one of the references.
+    * @throws ZtkException with {@link ZtkException.Kind#TASKWARRIOR} when Taskwarrior refuses the order, e.g. a task
+    *                      depending on itself or a circular dependency.
+    */
+   public Task depend(String reference, List<String> added, List<String> dropped) {
+      Task task = store.get(reference);
+      List<String> modifications = new ArrayList<>();
+      // By UUID: working-set IDs may shift between reading the tasks and changing this one.
+      for (String other : added) {
+         modifications.add("depends:" + store.get(other).uuid());
+      }
+      for (String other : dropped) {
+         modifications.add("depends:-" + store.get(other).uuid());
+      }
+      store.modify(task, modifications);
+      return store.get(task.uuid());
+   }
+
+   /**
+    * Lists the tasks that must still land before a task.
+    *
+    * @param task the task.
+    * @return the tasks it depends on that are still to do, in Taskwarrior's export order; empty when it is not blocked.
+    */
+   public List<Task> waitsFor(Task task) {
+      // Not blocked: every task it depends on has landed, so Taskwarrior is not asked.
+      if (!task.blocked()) {
+         return List.of();
+      }
+      // A filter of several UUIDs matches any of them.
+      return store.query(task.depends().toArray(String[]::new)).stream()
+            .filter(Task::open)
+            .toList();
+   }
+
+   /**
+    * Makes a task wait for no other task.
+    *
+    * @param reference the task ID or UUID.
+    * @return the task, as stored by Taskwarrior after the change.
+    * @throws ZtkException with {@link ZtkException.Kind#NOT_FOUND} when no task has that ID or UUID.
+    */
+   public Task clearDepends(String reference) {
+      Task task = store.get(reference);
+      // An empty value removes every dependency.
+      store.modify(task, List.of("depends:"));
       return store.get(task.uuid());
    }
 

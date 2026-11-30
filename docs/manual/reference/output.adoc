@@ -51,6 +51,8 @@ Every command that prints tasks prints each one with the same fields:
 |`active` |Whether the task is started.
 |`issue` |The task's `issue` attribute, or `null`.
 |`effort` |The effort's slug, or `null` for general work.
+|`depends` |The UUIDs of the tasks that must land before it, completed ones included, as a list.
+|`blocked` |Whether any task it depends on is still pending or waiting.
 |===
 
 `info`, `effort info` and `summary` add `note`, the absolute path of the task's note or `null`.

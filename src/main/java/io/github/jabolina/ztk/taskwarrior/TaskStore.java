@@ -42,8 +42,9 @@ public final class TaskStore {
    // Leading major version of "task --version", e.g. "3" in "3.5.0".
    private static final Pattern MAJOR_VERSION = Pattern.compile("^(\\d+)\\.");
 
-   // A working-set ID (positive integer) or a full UUID, as printed by Taskwarrior.
-   private static final Pattern REFERENCE = Pattern.compile("[1-9]\\d*|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}");
+   // A working-set ID (positive integer), a full UUID as printed by Taskwarrior, or its first 8 characters. Taskwarrior
+   // reads 8 digits as a short UUID too, as no working set grows that large.
+   private static final Pattern REFERENCE = Pattern.compile("[1-9]\\d*|[0-9a-f]{8}((-[0-9a-f]{4}){3}-[0-9a-f]{12})?");
 
    // With verbose=new-uuid, "task add" reports the created task as "Created task <uuid>."
    private static final Pattern CREATED = Pattern.compile("Created task ([0-9a-f-]{36})");
@@ -184,12 +185,14 @@ public final class TaskStore {
    }
 
    /**
-    * Resolves a single task by its working-set ID or its UUID.
+    * Resolves a single task by its working-set ID, its UUID or its short UUID.
     *
-    * @param reference the numeric ID shown by Taskwarrior, or the task UUID.
+    * @param reference the numeric ID shown by Taskwarrior, the task UUID, or the UUID's first 8 characters.
     * @return the referenced task.
     * @throws ZtkException with {@link ZtkException.Kind#NOT_FOUND} when no task has that ID or UUID.
     * @throws ZtkException with {@link ZtkException.Kind#USAGE} when {@code reference} is neither an ID nor a UUID.
+    * @throws ZtkException with {@link ZtkException.Kind#VALIDATION} when {@code reference} is a short UUID shared by
+    *                      several tasks.
     */
    public Task get(String reference) {
       // Anything else would be passed to Taskwarrior as a filter and could match an arbitrary task.
@@ -204,6 +207,13 @@ public final class TaskStore {
          throw ZtkException.notFound("Task " + reference + " not found."
                + System.lineSeparator()
                + "Run 'ztk list' to see the pending tasks and their IDs, or use the task UUID.");
+      }
+      // Only a short UUID matches several tasks, and picking one could act on a task the user does not mean.
+      if (tasks.size() > 1) {
+         throw ZtkException.validation("Several tasks have a UUID starting with " + reference + ": "
+               + tasks.stream().map(Task::uuid).collect(Collectors.joining(", ")) + "."
+               + System.lineSeparator()
+               + "Use the full UUID of the task you mean.");
       }
       return tasks.getFirst();
    }

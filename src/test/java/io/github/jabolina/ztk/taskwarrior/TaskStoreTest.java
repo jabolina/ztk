@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -78,6 +80,37 @@ class TaskStoreTest {
 
       assertThat(byId.description()).isEqualTo("second");
       assertThat(byUuid).isEqualTo(byId);
+   }
+
+   @Test
+   void getResolvesAShortUuidOfACompletedTask() {
+      taskwarrior.task("add", "first");
+      taskwarrior.task("1", "done");
+      String uuid = store.query("status:completed").getFirst().uuid();
+
+      // Completed tasks have no ID, so their short UUID is how notes and people name them.
+      Task task = store.get(uuid.substring(0, 8));
+
+      assertThat(task.uuid()).isEqualTo(uuid);
+      assertThat(task.description()).isEqualTo("first");
+   }
+
+   @Test
+   void getRefusesAShortUuidSharedBySeveralTasks() throws IOException {
+      Path tasks = Files.writeString(root.resolve("import.json"), """
+            [{"uuid":"bbdf907c-34a9-4f54-955e-f613efa3cb7a","description":"first","status":"pending",
+              "entry":"20261001T100000Z"},
+             {"uuid":"bbdf907c-0000-4f54-955e-f613efa3cb7a","description":"second","status":"pending",
+              "entry":"20261001T100000Z"}]""");
+      taskwarrior.task("import", tasks.toString());
+
+      // Picking either would act on a task the user may not mean.
+      assertThatThrownBy(() -> store.get("bbdf907c"))
+            .isInstanceOfSatisfying(ZtkException.class,
+                  e -> assertThat(e.exitCode()).isEqualTo(ZtkException.Kind.VALIDATION.exitCode()))
+            .hasMessageContaining("bbdf907c-34a9-4f54-955e-f613efa3cb7a")
+            .hasMessageContaining("bbdf907c-0000-4f54-955e-f613efa3cb7a")
+            .hasMessageContaining("Use the full UUID");
    }
 
    @Test

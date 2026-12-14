@@ -51,6 +51,8 @@ Formatting rules:
    - its efforts' notes, for `## Outcome` and Decisions;
    - its tasks' `sessions` in the JSON.
 
+   A task with `status: completed` and an `end` after the period was completed later. Tell its work in the period, not its closing.
+
    A period that starts before ztk also reads the **Progress log** (`progress*.md` at the root) for its dates.
 3. Interview the user one goal at a time, asking why it got its verdict. The reasoning is theirs: ask, don't infer.
 4. Write the narrative in short paragraphs, never bullets:

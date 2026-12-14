@@ -181,7 +181,7 @@ public final class Summaries {
             .map(task -> item(task, activity, Optional.of(activity.sessionsOf(task))))
             // Each project is built as its tasks are grouped, kept in order by the sorted map.
             .collect(Collectors.groupingBy(item -> item.task().project(), () -> new TreeMap<>(PROJECTS),
-                  Collectors.collectingAndThen(Collectors.toList(), Summaries::project)));
+                  Collectors.collectingAndThen(Collectors.toList(), items -> project(items, activity))));
       return new WeeklySummary(week, LocalDate.now(clock), List.copyOf(projects.values()));
    }
 
@@ -284,14 +284,17 @@ public final class Summaries {
     * Splits the tasks of one project into its groups.
     *
     * @param items the tasks of the project, in order; at least one.
+    * @param activity the period.
     * @return the project, each group in the same order.
     */
-   private static WeeklySummary.Project project(List<Item> items) {
-      // Grouped by project: every task of the list has the same one.
+   private static WeeklySummary.Project project(List<Item> items, Activity activity) {
+      Predicate<Task> review = task -> task.open() && task.tags().contains(REVIEW);
+      // Grouped by project: every task of the list has the same one. A task completed after the period was open in
+      // it, so it is in progress there.
       return new WeeklySummary.Project(items.getFirst().task().project(),
-            group(items, task -> task.status() == Status.COMPLETED),
-            group(items, task -> task.open() && task.tags().contains(REVIEW)),
-            group(items, task -> task.open() && !task.tags().contains(REVIEW)));
+            group(items, activity::completed),
+            group(items, review),
+            group(items, task -> !activity.completed(task) && !review.test(task)));
    }
 
    /**
@@ -324,13 +327,26 @@ public final class Summaries {
        * Tells whether a task shows a sign of life in the period.
        *
        * @param task a task.
-       * @return whether it was completed in the period, or is open and was modified or given a session in it; never
-       *         for deleted tasks, nor for those completed earlier, whatever happened to them since.
+       * @return whether it was completed in the period, was given a session in it and completed later, or is open and
+       *         was modified or given a session in it; never for deleted tasks, nor for those completed earlier,
+       *         whatever happened to them since.
        */
       boolean alive(Task task) {
+         // A task completed after the period was open in it. Its modified is never earlier than its end, so only a
+         // session in the period tells it was worked on.
          return task.status() == Status.COMPLETED
-               ? task.end().filter(this::within).isPresent()
+               ? task.end()
+                     .filter(end -> !end.isBefore(from) && (end.isBefore(to) || sessions.containsKey(task.uuid())))
+                     .isPresent()
                : task.open() && (within(task.modified()) || sessions.containsKey(task.uuid()));
+      }
+
+      /**
+       * @param task a task.
+       * @return whether it was completed in the period.
+       */
+      boolean completed(Task task) {
+         return task.status() == Status.COMPLETED && task.end().filter(this::within).isPresent();
       }
 
       /**

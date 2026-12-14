@@ -226,6 +226,34 @@ class SummaryCommandTest {
    }
 
    @Test
+   void aTaskWorkedOnInTheWeekAndCompletedAfterItIsInProgressThatWeekAndCompletedTheNext() throws IOException {
+      String closedLater = "dddddddd-0000-0000-0000-000000000002";
+      imported("""
+            {"uuid":"%s","description":"Closed later","status":"completed","project":"Gamma",
+             "entry":"20261001T100000Z","modified":"20261013T100000Z","end":"20261013T100000Z"}"""
+                  .formatted(closedLater),
+            // Completed after the week too, but without a session in it.
+            """
+            {"uuid":"dddddddd-0000-0000-0000-000000000003","description":"Never worked on","status":"completed",
+             "project":"Gamma","entry":"20261001T100000Z","modified":"20261013T100000Z","end":"20261013T100000Z"}""");
+      day("2026-10-09", written(closedLater, "Almost there"));
+
+      JsonNode week = JSON.readTree(run("summary", "2026-W41").out()).path("projects").get(2);
+
+      // It was open during the week, so its work shows there, and its closing belongs to the next week.
+      assertThat(week.path("project").asString()).isEqualTo("Gamma");
+      assertThat(uuids(week.path("completed"))).isEmpty();
+      assertThat(uuids(week.path("progress"))).containsExactly(closedLater);
+      assertThat(week.path("progress").get(0).path("sessions").get(0).path("title").asString())
+            .isEqualTo("Almost there");
+
+      JsonNode next = JSON.readTree(run("summary", "2026-W42").out()).path("projects").get(2);
+      assertThat(next.path("project").asString()).isEqualTo("Gamma");
+      assertThat(uuids(next.path("completed")))
+            .containsExactly(closedLater, "dddddddd-0000-0000-0000-000000000003");
+   }
+
+   @Test
    void summaryOfAWeekWithoutTasksSaysSo() {
       TestTaskwarrior empty = TestTaskwarrior.create(root.resolve("empty"));
 

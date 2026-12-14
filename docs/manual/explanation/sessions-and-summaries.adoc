@@ -39,6 +39,9 @@ Keeping the facts deterministic means the same period always gives the same fact
 A week's summary lists every task that showed a sign of life in it: completed, a session written, or changed in Taskwarrior.
 It also lists the tasks on the plate now, tagged `+week` or `+review`, even untouched, and marks them as such.
 
+A task completed after the week, with a session in it, is listed as in progress.
+It was open during the week, and its closing shows in the summary of the week it happened in.
+
 Taskwarrior keeps only a task's latest state, so a past week's "in progress" and "under review" lists show the state on the day the summary is taken.
 That is why weekly summaries are written once, right after the week, and saved.
 

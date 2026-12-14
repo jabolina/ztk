@@ -11,11 +11,12 @@ ztk gathers a period's facts. You write the narrative from those facts only. ztk
 
 1. Run `ztk summary --json` for the previous week, or `ztk summary <YYYY-Www> --json` for another one.
 2. A completed task tagged `review` went through review and was merged: write it as "task fully closed (merged upstream)". Its last session often ends with the PR waiting for review; that was true when written, and completing it closed the review. Don't flag it.
-3. Write the narrative in the format below.
+3. A task under `progress` with `status: completed` was completed after the week. Write it as in progress from its sessions in the week, and leave its closing to the next week's summary.
+4. Write the narrative in the format below.
    - The detail comes from each task's `sessions`: Done for completed tasks, Now and Next for tasks in progress.
    - For a task without sessions, write its description alone.
    - A task's `issue`, when not null, follows its title in parentheses.
-4. Show the narrative to the user and revise it until they approve.
+5. Show the narrative to the user and revise it until they approve.
 
 ```markdown
 # Summary (October 12 - 18, 2026)

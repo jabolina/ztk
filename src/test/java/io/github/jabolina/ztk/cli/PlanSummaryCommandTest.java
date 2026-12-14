@@ -394,8 +394,8 @@ class PlanSummaryCommandTest {
             "\n#### jepsen · Jepsen (done, closed 2026-09-20)\n",
             "\n- Earlier run · Alpha · completed\n",
             "\n### 2026-Q4-G1 · Keep going (open)\n",
-            // Modified in the year, unlike in the quarter.
-            "\n- Fresh start · Gamma · pending\n",
+            // Only opened in the year, never worked on.
+            "\n- Fresh start · Gamma · pending (untouched since 2026-06-01)\n",
             "\n## 2026-Q4-G2 · Astray (open)\n",
             "\n## General work\n");
    }

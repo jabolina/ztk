@@ -37,7 +37,8 @@ Keeping the facts deterministic means the same period always gives the same fact
 == What a week holds
 
 A week's summary lists every task that showed a sign of life in it: completed, a session written, or changed in Taskwarrior.
-It also lists the tasks on the plate now, tagged `+week` or `+review`, even untouched, and marks them as such.
+A change on the day a task was opened does not count, as opening it is no work on it.
+It also lists the tasks on the plate now, tagged `+week` or `+review` or opened in the week, even untouched, and marks them as such.
 
 A task completed after the week, with a session in it, is listed as in progress.
 It was open during the week, and its closing shows in the summary of the week it happened in.

@@ -254,6 +254,34 @@ class SummaryCommandTest {
    }
 
    @Test
+   void aTaskOpenedInTheWeekIsListedAsUntouchedUnlessWorkedOn() throws IOException {
+      String worked = "eeeeeeee-0000-0000-0000-000000000001";
+      String planned = "eeeeeeee-0000-0000-0000-000000000002";
+      String opened = "eeeeeeee-0000-0000-0000-000000000003";
+      imported("""
+            {"uuid":"%s","description":"Opened and worked on","status":"pending","project":"Delta",
+             "entry":"20261006T100000Z","modified":"20261006T100000Z"}""".formatted(worked),
+            """
+            {"uuid":"%s","description":"Opened for the week","status":"pending","project":"Delta","tags":["week"],
+             "entry":"20261007T100000Z","modified":"20261007T100000Z"}""".formatted(planned),
+            // Changed after it was opened, still without a session.
+            """
+            {"uuid":"%s","description":"Only opened","status":"pending","project":"Delta",
+             "entry":"20261008T100000Z","modified":"20261008T101500Z"}""".formatted(opened));
+      day("2026-10-08", written(worked, "Started it"));
+
+      JsonNode delta = JSON.readTree(run("summary", "2026-W41").out()).path("projects").get(2);
+
+      // Opening a task changes it, which tells nothing of work. A task opened in the week is listed, untouched
+      // unless a session or a later change shows work on it.
+      assertThat(delta.path("project").asString()).isEqualTo("Delta");
+      assertThat(uuids(delta.path("progress"))).containsExactly(worked, planned, opened);
+      assertThat(delta.path("progress").get(0).path("untouched").isNull()).isTrue();
+      assertThat(delta.path("progress").get(1).path("untouched").asString()).isEqualTo("2026-10-07");
+      assertThat(delta.path("progress").get(2).path("untouched").asString()).isEqualTo("2026-10-08");
+   }
+
+   @Test
    void summaryOfAWeekWithoutTasksSaysSo() {
       TestTaskwarrior empty = TestTaskwarrior.create(root.resolve("empty"));
 

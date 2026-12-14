@@ -164,8 +164,8 @@ public final class Summaries {
     *
     * <p>
     * A task is in when it was completed in the week, given a session or modified in it, or is pending now under
-    * review or planned for the week. Tasks completed earlier and deleted ones are left out, whatever happened to them
-    * in the week.
+    * review, planned for the week or opened in it. Tasks completed earlier and deleted ones are left out, whatever
+    * happened to them in the week.
     * </p>
     *
     * @param week the week, which may not have ended.
@@ -175,8 +175,10 @@ public final class Summaries {
    private WeeklySummary week(Week week) {
       Activity activity = activity(week.first(), week.last());
       Map<Optional<String>, WeeklySummary.Project> projects = tasks(activity)
+            // A task opened in the week is in even when untouched, as new work showing up is news of the week.
             .filter(task -> activity.alive(task)
-                  || task.open() && (task.tags().contains(REVIEW) || task.tags().contains(WEEK)))
+                  || task.open() && (task.tags().contains(REVIEW) || task.tags().contains(WEEK)
+                        || activity.within(task.entry())))
             .sorted(OLDEST)
             .map(task -> item(task, activity, Optional.of(activity.sessionsOf(task))))
             // Each project is built as its tasks are grouped, kept in order by the sorted map.
@@ -235,7 +237,7 @@ public final class Summaries {
     */
    private Activity activity(LocalDate first, LocalDate last) {
       ZoneId zone = clock.getZone();
-      return new Activity(first.atStartOfDay(zone).toInstant(), last.plusDays(1).atStartOfDay(zone).toInstant(),
+      return new Activity(first.atStartOfDay(zone).toInstant(), last.plusDays(1).atStartOfDay(zone).toInstant(), zone,
             journal.sessions(first, last).collect(Collectors.groupingBy(Session::task)));
    }
 
@@ -311,9 +313,10 @@ public final class Summaries {
     *
     * @param from     The period's first instant.
     * @param to       The first instant after it.
+    * @param zone     The zone its days are taken in.
     * @param sessions The sessions written in it, by the UUID of their task.
     */
-   private record Activity(Instant from, Instant to, Map<String, List<Session>> sessions) {
+   private record Activity(Instant from, Instant to, ZoneId zone, Map<String, List<Session>> sessions) {
 
       /**
        * @param instant an instant.
@@ -329,7 +332,7 @@ public final class Summaries {
        * @param task a task.
        * @return whether it was completed in the period, was given a session in it and completed later, or is open and
        *         was modified or given a session in it; never for deleted tasks, nor for those completed earlier,
-       *         whatever happened to them since.
+       *         whatever happened to them since. A change on the day the task was opened is not counted.
        */
       boolean alive(Task task) {
          // A task completed after the period was open in it. Its modified is never earlier than its end, so only a
@@ -338,7 +341,23 @@ public final class Summaries {
                ? task.end()
                      .filter(end -> !end.isBefore(from) && (end.isBefore(to) || sessions.containsKey(task.uuid())))
                      .isPresent()
-               : task.open() && (within(task.modified()) || sessions.containsKey(task.uuid()));
+               : task.open() && (within(task.modified()) && !openingDay(task) || sessions.containsKey(task.uuid()));
+      }
+
+      /**
+       * Tells whether a task was last changed on the day it was opened.
+       *
+       * <p>
+       * Opening a task modifies it, and ztk changes it again right after to link its note, so a task only opened looks
+       * worked on. Taskwarrior keeps only the last change, so a change on the opening day is taken as part of opening
+       * it, even when it was work done by hand.
+       * </p>
+       *
+       * @param task a task.
+       * @return whether its last change fell on the day it was opened, in the period's zone.
+       */
+      private boolean openingDay(Task task) {
+         return LocalDate.ofInstant(task.modified(), zone).equals(LocalDate.ofInstant(task.entry(), zone));
       }
 
       /**
